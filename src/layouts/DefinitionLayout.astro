@@ -1,0 +1,69 @@
+---
+import BaseLayout from './BaseLayout.astro';
+
+const { frontmatter } = Astro.props;
+const renderedContent = await Astro.slots.render('default');
+const headings = [...renderedContent.matchAll(/<h([23]) id="([^"]+)"[^>]*>(.*?)<\/h\1>/g)].map((match) => ({
+  depth: Number(match[1]),
+  slug: match[2],
+  html: match[3],
+}));
+---
+
+<BaseLayout pageTitle={`${frontmatter.title} | 秋木的小站`}>
+  <main class="definition-layout">
+    <article class="definition-entry">
+      <a class="back-link" href="/definitions/">← 返回概念索引</a>
+      <header>
+        <p class="eyebrow">{frontmatter.category || '概念'}</p>
+        <h1>{frontmatter.title}</h1>
+        {frontmatter.englishName && <p class="english-name">{frontmatter.englishName}</p>}
+        {frontmatter.description && <p class="description">{frontmatter.description}</p>}
+        {(frontmatter.aliases || []).length > 0 && <p class="aliases">别名：{frontmatter.aliases.join('、')}</p>}
+      </header>
+      <div class="definition-body" set:html={renderedContent} />
+    </article>
+
+    {headings.length > 0 && (
+      <aside class="definition-toc" aria-label="目录">
+        <h2>目录</h2>
+        <ol>
+          {headings.map((heading) => (
+            <li class:list={{ nested: heading.depth === 3 }}>
+              <a href={`#${heading.slug}`} set:html={heading.html} />
+            </li>
+          ))}
+        </ol>
+      </aside>
+    )}
+  </main>
+</BaseLayout>
+
+<style>
+  .definition-layout { position:relative; left:50%; width:min(calc(100vw - 40px),1000px); min-height:65vh; display:grid; grid-template-columns:minmax(0,740px) 180px; gap:56px; transform:translateX(-50%); padding:48px 0 80px; }
+  .definition-entry { min-width:0; }
+  .back-link { display:inline-block; margin-bottom:32px; color:var(--muted); font-size:.9rem; text-decoration:none; }
+  .back-link:hover { color:var(--text); }
+  .eyebrow { margin:0 0 8px; color:var(--accent); font-size:.82rem; letter-spacing:.08em; text-transform:uppercase; }
+  h1 { margin:0; font-size:clamp(1.8rem,4vw,2.5rem); font-weight:500; }
+  .english-name { margin:8px 0 0; color:var(--muted); font-size:1.05rem; }
+  .description { margin:18px 0 0; color:var(--muted); }
+  .aliases { margin:12px 0 0; color:var(--muted); font-size:.88rem; }
+  .definition-body { margin-top:36px; color:var(--muted); line-height:1.8; }
+  .definition-body :global(h2) { margin:38px 0 14px; color:var(--text); font-size:1.4rem; }
+  .definition-body :global(h3) { margin:28px 0 12px; color:var(--text); font-size:1.15rem; }
+  .definition-body :global(p) { margin:0 0 1.1em; }
+  .definition-body :global(blockquote) { margin:1.5em 0; padding:14px 18px; border-left:4px solid var(--accent); border-radius:0 8px 8px 0; background:var(--wash); }
+  .definition-body :global(blockquote p:last-child) { margin-bottom:0; }
+  .definition-body :global(a) { color:inherit; text-underline-offset:3px; }
+  .definition-body :global(code) { padding:.12em .35em; border-radius:4px; background:var(--wash-hover); }
+  .definition-body :global(pre) { overflow:auto; padding:18px; border:1px solid var(--line); border-radius:8px; }
+  .definition-body :global(pre code) { padding:0; background:transparent; }
+  .definition-toc { position:sticky; top:96px; align-self:start; max-height:calc(100vh - 128px); overflow-y:auto; }
+  .definition-toc h2 { margin:0 0 14px; font-size:.92rem; font-weight:600; }
+  .definition-toc ol { display:flex; flex-direction:column; gap:6px; margin:0; padding:0; list-style:none; }
+  .definition-toc li.nested { padding-left:12px; }
+  .definition-toc a { display:block; padding:5px 9px; border-radius:7px; color:var(--muted); font-size:.88rem; text-decoration:none; }
+  .definition-toc a:hover { background:var(--wash-hover); color:var(--text); }
+  @media (max-width:760px) { .definition-layout { grid-template-columns:1fr; }.definition-toc { display:none; } }
+</style>

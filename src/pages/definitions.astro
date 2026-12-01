@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const definitionModules = import.meta.glob('./definitions/*.md', { eager: true });
+const definitions = Object.values(definitionModules)
+  .map((definition: any) => ({
+    url: definition.url,
+    ...definition.frontmatter,
+  }))
+  .sort((a: any, b: any) => a.title.localeCompare(b.title, 'zh-CN'));
+
+const groupedDefinitions = Object.entries(
+  definitions.reduce((groups: Record<string, any[]>, definition: any) => {
+    const category = definition.category || '未分类';
+    (groups[category] ||= []).push(definition);
+    return groups;
+  }, {}),
+);
+---
+
+<BaseLayout pageTitle="概念 | 秋木的小站">
+  <main class="definitions-page">
+    <header>
+      <h1>概念</h1>
+      <p>集中整理学习与研究中使用的定义、记号及相关概念。</p>
+    </header>
+
+    {groupedDefinitions.length > 0 ? groupedDefinitions.map(([category, entries]) => (
+      <section>
+        <h2>{category}</h2>
+        <div class="definition-list">
+          {(entries as any[]).map((entry) => (
+            <a class="definition-card" href={entry.url}>
+              <strong>{entry.title}</strong>
+              {entry.englishName && <span>{entry.englishName}</span>}
+              {entry.description && <small>{entry.description}</small>}
+            </a>
+          ))}
+        </div>
+      </section>
+    )) : <p class="empty">暂时还没有概念条目。</p>}
+  </main>
+</BaseLayout>
+
+<style>
+  .definitions-page { position:relative; left:50%; width:min(calc(100vw - 40px),1000px); min-height:65vh; transform:translateX(-50%); padding:48px 0 80px; text-align:left; }
+  header { margin-bottom:42px; }
+  h1 { margin:0 0 12px; font-size:2rem; font-weight:500; }
+  header p,.empty { margin:0; color:var(--muted); }
+  section + section { margin-top:38px; }
+  h2 { margin:0 0 14px; font-size:1.25rem; font-weight:500; }
+  .definition-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
+  .definition-card { display:flex; flex-direction:column; gap:5px; padding:18px 20px; border:1px solid var(--line); border-radius:10px; color:var(--text); text-decoration:none; transition:border-color .2s,background .2s,transform .2s; }
+  .definition-card:hover { border-color:var(--accent); background:var(--wash-hover); transform:translateY(-2px); }
+  .definition-card strong { font-weight:550; }
+  .definition-card span,.definition-card small { color:var(--muted); }
+  .definition-card span { font-size:.88rem; }
+  .definition-card small { margin-top:3px; line-height:1.5; }
+</style>
